@@ -591,13 +591,17 @@ class HierarchicalSwarm:
             Formatted conversation output.
 
         Raises:
+            ValueError: If the task is missing or blank.
             Exception: If swarm execution fails.
         """
-        try:
-            if task is None and self.interactive:
-                print("\nEnter your task for the hierarchical swarm:")
-                task = input("> ").strip()
+        if task is None and self.interactive:
+            print("\nEnter your task for the hierarchical swarm:")
+            task = input("> ").strip()
 
+        if Agent._task_missing(task):
+            raise ValueError("No task provided.")
+
+        try:
             self.conversation.reset()
             self._delivered = {}
             reset_agents((self.director, *self._helpers.values()))
@@ -607,8 +611,7 @@ class HierarchicalSwarm:
                 add_to_conversation=True,
             )
 
-            if task is not None:
-                self.conversation.add(role="User", content=task)
+            self.conversation.add(role="User", content=task)
 
             last_error = None
             any_loop_succeeded = False

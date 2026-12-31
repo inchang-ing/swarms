@@ -1175,6 +1175,30 @@ def test_the_director_panel_carries_the_plan(capsys):
     assert "do it" in printed
 
 
+@pytest.mark.parametrize(
+    ("task", "interactive"),
+    [(None, False), ("", False), ("   ", False), (None, True)],
+)
+def test_missing_task_stops_before_delegation(
+    task: str | None,
+    interactive: bool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Reject a missing task or a blank answer to the prompt."""
+    monkeypatch.setattr("builtins.input", lambda _: "   ")
+    director = StubAgent("Director", [_orders(("Worker", "go"))])
+    swarm = make_recovery_swarm(
+        director,
+        [StubAgent("Worker", ["done"])],
+        interactive=interactive,
+    )
+
+    with pytest.raises(ValueError, match="No task provided"):
+        swarm.run(task)
+
+    assert director.calls == 0
+
+
 def test_second_run_does_not_carry_the_first_task():
     """A reused swarm starts each task from an empty conversation and cursor."""
     director = StubAgent(
